@@ -1,0 +1,20 @@
+#pragma once
+
+#define WIFI_SSID "YOUR_WIFI_SSID"
+#define WIFI_PASSWORD "YOUR_WIFI_PASSWORD"
+
+#define MQTT_HOST "198.185.150.122"
+#define MQTT_PORT 1884
+#define MQTT_USERNAME ""
+#define MQTT_PASSWORD ""
+
+#define MAMORU_DEVICE_ID "mamoru-btn-01"
+
+#define PIN_BTN_RED 18
+#define PIN_BTN_BLUE 19
+#define PIN_BTN_YELLOW 21
+#define PIN_BTN_GREEN 22
+#define PIN_STATUS_LED 2
+
+#define DEBOUNCE_MS 35
+#define HEARTBEAT_INTERVAL_MS 15000
