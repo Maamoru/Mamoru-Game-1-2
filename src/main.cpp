@@ -30,6 +30,24 @@ static String buttonTopic;
 static String statusTopic;
 static unsigned long lastHeartbeatMs = 0;
 
+static void blinkCelebration() {
+  for (int i = 0; i < 6; i++) {
+    digitalWrite(PIN_STATUS_LED, i % 2 == 0 ? LOW : HIGH);
+    delay(90);
+  }
+  digitalWrite(PIN_STATUS_LED, HIGH);
+}
+
+static void onMqttMessage(char *topic, byte *payload, unsigned int length) {
+  (void)payload;
+  (void)length;
+  String topicStr(topic);
+  if (topicStr.endsWith("/completed")) {
+    Serial.printf("[session] completed event on %s\n", topic);
+    blinkCelebration();
+  }
+}
+
 static void connectWiFi() {
   if (WiFi.status() == WL_CONNECTED) {
     return;
@@ -66,16 +84,35 @@ static void publishHeartbeat() {
 static void connectMqtt() {
   while (!mqttClient.connected()) {
     String clientId = String("mamoru-esp32-") + MAMORU_DEVICE_ID;
-    bool connected = false;
 
+    JsonDocument lwtDoc;
+    lwtDoc["deviceId"] = MAMORU_DEVICE_ID;
+    lwtDoc["online"] = false;
+    char lwtPayload[96];
+    serializeJson(lwtDoc, lwtPayload, sizeof(lwtPayload));
+
+    bool connected = false;
     if (strlen(MQTT_USERNAME) > 0) {
-      connected = mqttClient.connect(clientId.c_str(), MQTT_USERNAME, MQTT_PASSWORD);
+      connected = mqttClient.connect(
+          clientId.c_str(),
+          MQTT_USERNAME,
+          MQTT_PASSWORD,
+          statusTopic.c_str(),
+          1,
+          true,
+          lwtPayload);
     } else {
-      connected = mqttClient.connect(clientId.c_str());
+      connected = mqttClient.connect(
+          clientId.c_str(),
+          statusTopic.c_str(),
+          1,
+          true,
+          lwtPayload);
     }
 
     if (connected) {
       Serial.printf("[mqtt] connected to %s:%d\n", MQTT_HOST, MQTT_PORT);
+      mqttClient.subscribe("mamoru/session/+/completed");
       publishHeartbeat();
       lastHeartbeatMs = millis();
       return;
@@ -115,6 +152,7 @@ void setup() {
 
   connectWiFi();
   mqttClient.setServer(MQTT_HOST, MQTT_PORT);
+  mqttClient.setCallback(onMqttMessage);
   connectMqtt();
 }
 
